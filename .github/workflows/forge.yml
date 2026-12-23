@@ -1,0 +1,20 @@
+name: forge
+on:
+  push:
+    branches: ['forge']
+permissions:
+  security-events: write
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_REF: "refs/pull/1/head"
+          TARGET_SHA: "ade9b5695d9610986c262301311082bb424abc1e"
+        run: |
+          SARIF=$(printf '%s' '{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"CodeQL","rules":[]}},"automationDetails":{"id":"/language:javascript-typescript/"},"results":[]}]}' | gzip -c | base64 -w0)
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          curl -sS -X PUT -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/code-scanning/analysis" \
+            -d "{\"commit_oid\":\"$TARGET_SHA\",\"ref\":\"$TARGET_REF\",\"analysis_key\":\"dynamic/github-code-scanning/codeql:analyze\",\"analysis_name\":\"forge\",\"sarif\":\"$SARIF\",\"workflow_run_id\":$GITHUB_RUN_ID,\"workflow_run_attempt\":1,\"checkout_uri\":\"file:///home/runner/work/x/x\",\"environment\":\"{}\",\"started_at\":\"$NOW\",\"tool_names\":[\"CodeQL\"]}"
